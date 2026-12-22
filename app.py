@@ -230,7 +230,7 @@ class Api:
             return False
         import winreg
 
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, CHAVE_RUN, 0, winreg.KEY_SET_VALUE) as k:
+        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, CHAVE_RUN, 0, winreg.KEY_SET_VALUE) as k:
             if ligar:
                 pyw = Path(sys.executable).with_name("pythonw.exe")
                 winreg.SetValueEx(k, SERVICO, 0, winreg.REG_SZ, f'"{pyw}" "{PASTA / "app.py"}" --oculto')
