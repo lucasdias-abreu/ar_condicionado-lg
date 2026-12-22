@@ -1,0 +1,5 @@
+pywebview
+pystray
+Pillow
+keyring
+requests
