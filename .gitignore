@@ -3,3 +3,7 @@ __pycache__/
 .versao
 *.tmp
 requirements.novo
+pacote/
+saida/
+py.zip
+ar.ico

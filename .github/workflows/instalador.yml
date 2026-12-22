@@ -1,0 +1,33 @@
+name: Instalador
+on:
+  push:
+    branches: [main]
+    paths: ["*.py", "ui.html", "requirements.txt", "instalador/**", ".github/workflows/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: instalador
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - name: Montar
+        shell: pwsh
+        run: ./instalador/montar.ps1
+      - name: Testar
+        shell: pwsh
+        run: ./instalador/testar.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: teste, path: "tela.png", if-no-files-found: ignore}
+      - name: Publicar
+        shell: pwsh
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh release view instalador *> $null
+          if ($LASTEXITCODE) { gh release create instalador --title "Instalador para Windows" --notes "Baixe e abra Instalar-Ar-Condicionado.exe. Depois disso o app se atualiza sozinho." }
+          gh release upload instalador saida/Instalar-Ar-Condicionado.exe --clobber

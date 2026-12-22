@@ -2,6 +2,12 @@
 import sys
 
 # Precisa vir antes dos outros imports: assim uma versão com defeito ainda consegue se atualizar.
+if __name__ == "__main__":
+    from instancia import ja_aberto
+
+    if ja_aberto():
+        sys.exit()
+
 if __name__ == "__main__" and not {"--demo", "--atualizado"} & set(sys.argv):
     from atualizar import atualizar, reabrir
 
@@ -19,6 +25,7 @@ import pystray
 import webview
 from PIL import Image, ImageDraw
 
+from instancia import ouvir
 from lg import LG, ErroLG, Simulado
 
 PASTA = Path(__file__).resolve().parent
@@ -248,13 +255,13 @@ def inicia_com_windows():
         return False
 
 
-def icone():
-    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+def icone(tamanho=64):
+    img = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.ellipse((2, 2, 62, 62), fill=(30, 120, 255))
-    for a, b in (((32, 12), (32, 52)), ((15, 22), (49, 42)), ((15, 42), (49, 22))):
-        d.line((a, b), fill="white", width=5)
-    return img
+    d.ellipse((8, 8, 248, 248), fill=(47, 123, 246))
+    for a, b in (((128, 48), (128, 208)), ((59, 88), (197, 168)), ((59, 168), (197, 88))):
+        d.line((a, b), fill="white", width=20)
+    return img.resize((tamanho, tamanho), Image.LANCZOS)
 
 
 def posicionar(janela, altura, canto):
@@ -319,8 +326,12 @@ def principal():
         primeira[0] = False
 
     janela.expose(esconder, encerrar, ajustar_altura)
+    if inicia_com_windows():
+        Api().iniciar_windows(True)  # corrige o caminho se o app mudou de pasta
+    ouvir(abrir)
     bandeja.run_detached()
-    webview.start()
+    ico = PASTA / "ar.ico"  # vem com o instalador
+    webview.start(icon=str(ico) if ico.exists() else None)
 
 
 if __name__ == "__main__":
