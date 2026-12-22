@@ -11,8 +11,25 @@ BASE = "https://api-aic.lgthinq.com"  # região das Américas
 PAIS = "BR"
 
 
+MENSAGENS = {
+    "1103": "Token inválido. Troque em Ajustes.",
+    "1218": "Token inválido. Troque em Ajustes.",
+    "1302": "Token inválido. Troque em Ajustes.",
+    "1222": "O ar está sem conexão com a internet.",
+    "1306": "A LG limitou as consultas. Tento de novo em 10 min.",
+    "2209": "O ar demorou a responder. Tente de novo.",
+    "2210": "O ar demorou a responder. Tente de novo.",
+    "2301": "O ar não aceita esse comando agora.",
+    "2302": "O ar não aceita esse comando agora.",
+    "2304": "Ligue o ar para usar essa função.",
+    "2305": "Essa função não existe neste modo.",
+}
+
+
 class ErroLG(Exception):
-    pass
+    def __init__(self, texto, codigo=""):
+        super().__init__(texto)
+        self.codigo = codigo
 
 
 class LG:
@@ -38,7 +55,8 @@ class LG:
             raise ErroLG("Sem resposta da LG. Confira sua internet.")
         if not r.ok:
             erro = dados.get("error", {})
-            raise ErroLG(f"{erro.get('message', 'Erro da LG')} (código {erro.get('code', r.status_code)})")
+            codigo = str(erro.get("code", r.status_code))
+            raise ErroLG(MENSAGENS.get(codigo, f"{erro.get('message', 'Erro da LG')} (código {codigo})"), codigo)
         return dados.get("response")
 
     def aparelhos(self):
@@ -78,6 +96,7 @@ class Simulado:
             "windDirection": {"rotateUpDown": True, "rotateLeftRight": False},
             "powerSave": {"powerSaveEnabled": False},
             "display": {"light": "ON"},
+            "timer": {"relativeStopTimer": "UNSET", "absoluteStartTimer": "UNSET"},
             "temperatureInUnits": [{"unit": "C", "currentTemperature": 26, "targetTemperature": 22}],
         }
 
@@ -92,10 +111,12 @@ class Simulado:
         faixa = {"type": "range", "mode": ["r", "w"], "value": {"w": {"min": 18, "max": 30, "step": 1}}}
         return {"property": {
             "airConJobMode": {"currentJobMode": enum("COOL", "AIR_DRY", "FAN", "AUTO", "HEAT")},
-            "airFlow": {"windStrength": enum("SLOW", "LOW", "MID", "HIGH", "POWER", "AUTO")},
+            "airFlow": {"windStrength": enum("SLOW", "LOW", "MID", "MID_HIGH", "HIGH", "POWER", "AUTO")},
             "windDirection": {"rotateUpDown": sim_nao, "rotateLeftRight": sim_nao},
             "powerSave": {"powerSaveEnabled": sim_nao},
             "display": {"light": enum("ON", "OFF")},
+            "timer": {c: {"type": "number", "mode": ["r", "w"]} for c in
+                      ("relativeHourToStop", "relativeMinuteToStop", "absoluteHourToStart", "absoluteMinuteToStart")},
             "temperatureInUnits": [{"unit": "C", "targetTemperature": faixa}],
         }}
 
@@ -121,3 +142,7 @@ class Simulado:
                 self.s[recurso][0].update(valores)
             else:
                 self.s[recurso].update(valores)
+            if "relativeHourToStop" in valores:
+                self.s[recurso]["relativeStopTimer"] = "SET" if valores["relativeHourToStop"] else "UNSET"
+            if "absoluteHourToStart" in valores:
+                self.s[recurso]["absoluteStartTimer"] = "UNSET" if valores["absoluteHourToStart"] < 0 else "SET"

@@ -31,6 +31,8 @@ if ($LASTEXITCODE) { exit 1 }
 & "$app\python\python.exe" -c "import app; a=app.Api(); a.iniciar_windows(True); assert app.inicia_com_windows(); a.iniciar_windows(False); assert not app.inicia_com_windows(); print('iniciar com windows ok')"
 if ($LASTEXITCODE) { exit 1 }
 & "$app\python\python.exe" -c "import atualizar as u; u.MARCA.write_text('velha'); open('ui.html','a').write('x'); print('atualizou', u.atualizar(), u.MARCA.read_text())"
-& "$app\python\python.exe" -m pip --version
+& "$app\python\python.exe" -c "import app; a=app.Api(); a._ajustes.guardar(tarifa=0.95); assert app.Ajustes()['tarifa']==0.95; a._historico.gravar(app.estimativa.Leitura(2e9,25,22,1,'COOL','AUTO',None)); print('dados guardados', len(a._historico.desde(0)))"
+if ($LASTEXITCODE) { exit 1 }
+& "$app\python\python.exe" -c "import dados; c=dados.procurar_cidade('Campinas'); print(c, dados.Clima().ler(c).get('agora'))"
 Pop-Location
 Stop-Process -Id $p.Id -Force

@@ -1,214 +1,365 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Ar-condicionado</title>
 <style>
-:root{color-scheme:dark;--azul:#2f7bf6;--fundo:#1b1b1d;--botao:#38383b;--borda:#4a4a4e;--texto:#f5f5f7;--fraco:#a1a1a8}
+:root{color-scheme:dark;--azul:#2f7bf6;--alerta:#ffb454;--fundo:#1b1b1d;--trilho:#2b2b2e;--botao:#333336;--ativo:#66666c;--texto:#f5f5f7;--fraco:#a9a9b0}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{background:var(--fundo)}
-body{font:13px/1.35 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--texto);user-select:none;overflow-x:hidden}
-#cartao{padding:18px 18px 14px}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
+body{height:100vh;display:flex;flex-direction:column;overflow:hidden;background:var(--fundo);color:var(--texto);
+  font:13px/1.35 "Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;user-select:none}
+button,input{font:inherit;color:inherit;border:0}
+button{cursor:pointer;background:none}
 :focus-visible{outline:2px solid #8fb8ff;outline-offset:2px}
-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-h1{font-size:15px;font-weight:600}
-.fraco{color:var(--fraco);font-size:12px}
-svg{display:block}
-.icone{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.redondo{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;background:linear-gradient(#48484c,#343437);box-shadow:inset 0 0 0 1px var(--borda)}
-.redondo:hover{filter:brightness(1.2)}
-#power.on{background:var(--azul);box-shadow:none}
-
-.dial{position:relative;height:146px;margin-top:4px;cursor:grab;touch-action:none}
-.dial:active{cursor:grabbing}
-.dial>svg{position:absolute;inset:0;width:100%;height:100%;
-  -webkit-mask:linear-gradient(90deg,transparent 8%,#000 36%,#000 64%,transparent 92%)}
-#escala{transform-origin:142px 176px;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
-.arrastando #escala{transition:none}
-#escala line{stroke:#a9a9b0;stroke-width:1.5}
-#escala line.meio{stroke:#6d6d74}
-#escala g{transition:opacity .2s}
-#escala text{fill:var(--fraco);font-size:11.5px;text-anchor:middle;transition:opacity .2s}
-#ponteiro{stroke:var(--azul);stroke-width:3.5;stroke-linecap:round}
-.valor{position:absolute;left:0;right:0;top:62px;text-align:center;pointer-events:none}
-#alvo{display:block;font-size:50px;line-height:1.1;font-weight:350;letter-spacing:-1.5px;font-variant-numeric:tabular-nums}
-#alvo i{font-style:normal;position:absolute}
-.dial .redondo{position:absolute;top:82px;width:40px;height:40px;font-size:21px;line-height:1}
-#menos{left:0}#mais{right:0}
-
-.titulo{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 7px}
-.titulo b{font-weight:600}
-#modos{display:flex;gap:7px}
-#modos button{flex:1;height:36px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(#444448,#353538);box-shadow:inset 0 0 0 1px var(--borda)}
-#modos button:hover{filter:brightness(1.18)}
-#modos button.on{background:var(--azul);box-shadow:none}
-#ventos{display:flex;padding:2px;border-radius:12px;background:var(--botao);box-shadow:inset 0 0 0 1px var(--borda)}
-#ventos button{flex:1;height:30px;border-radius:10px;font-variant-numeric:tabular-nums}
-#ventos button:hover{background:#ffffff14}
-#ventos button.on{background:#77777d}
-
-.secao{width:100%;display:flex;justify-content:space-between;align-items:center;padding:14px 0 12px;font-weight:600}
-.secao svg{width:15px;height:15px;color:var(--fraco);transition:transform .2s}
-.secao[aria-expanded=true] svg{transform:rotate(180deg)}
-#consumo{padding-bottom:14px}
-.totais{display:flex;margin-bottom:14px}.totais div{flex:1}
-.totais strong{display:block;font-size:22px;font-weight:400;line-height:1.25;font-variant-numeric:tabular-nums}
-.totais small{font-size:12px;color:var(--fraco)}
-.barras{display:flex;gap:7px;height:104px;margin-top:8px}
-.barras div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:11px;color:var(--fraco);font-variant-numeric:tabular-nums}
-.barras i{display:block;width:100%;margin:3px 0 5px;border-radius:4px 4px 0 0;background:var(--azul);min-height:1px}
-.barras i.vazio{background:#55555a}
-#extras{padding-bottom:8px}
-.chave{display:flex;justify-content:space-between;align-items:center;width:100%;height:34px;text-align:left}
-.chave span{width:36px;height:21px;border-radius:11px;background:#55555a;position:relative;transition:background .18s}
-.chave span::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:#fff;transition:transform .18s}
-.chave[aria-checked=true] span{background:var(--azul)}
-.chave[aria-checked=true] span::after{transform:translateX(15px)}
-.link{color:var(--fraco)}.link:hover{color:var(--texto)}
-#trocar{height:32px}
-footer{border-top:1px solid #39393d;padding-top:12px;display:flex;justify-content:space-between;align-items:center;font-size:12px}
-footer label{display:flex;align-items:center;gap:7px;cursor:pointer}
-footer input{width:14px;height:14px;accent-color:var(--azul)}
-footer div{display:flex;gap:14px}
-
-.desligado .dial,.desligado .ajustes{opacity:.38;pointer-events:none}
-.desligado #ponteiro{stroke:#a9a9b0}
-#erro{color:#ffb3a6;font-size:12px;padding:0 0 12px}#erro:empty{display:none}
-#setup{padding:20px 0 16px}#setup p{line-height:1.5;margin-bottom:12px;color:#d2d2d7}
-#setup input{width:100%;height:38px;padding:0 11px;border-radius:10px;border:1px solid var(--borda);background:#111113;margin-bottom:10px;user-select:text}
-#setup button{width:100%;height:38px;border-radius:10px;background:var(--azul);font-weight:600}
+svg{display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.icone{width:20px;height:20px;stroke-width:1.7}
+.fraco{color:var(--fraco)}
+b,h1,h2{font-weight:600}h2{font-size:13px}
+.entre{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 [hidden]{display:none!important}
+
+header{flex:none;display:flex;justify-content:space-between;align-items:center;padding:18px 20px 0}
+h1{font-size:15px}
+#clima{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px;color:var(--fraco)}
+#clima i{width:7px;height:7px;border-radius:50%;background:var(--texto)}
+#clima span+span{margin-left:6px}
+.redondo{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--botao);font-size:22px;line-height:1;transition:background .15s}
+.redondo:hover{background:#414145}
+#power.on{background:var(--azul)}
+main{flex:1;min-height:0;padding:0 20px;overflow:hidden auto;scrollbar-width:none}
+
+/* controle */
+#dial{position:relative;height:216px;margin-top:10px;cursor:grab;touch-action:none}
+#dial:active{cursor:grabbing}
+#dial svg{position:absolute;left:0;top:0;width:300px;height:140px;overflow:visible}
+#riscos g,#riscos text,#marca{transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s}
+#riscos g,#marca{transform-origin:150px 192px}
+#riscos line{stroke:#8d8d94;stroke-width:1.6}
+#riscos text{fill:var(--fraco);stroke:none;font-size:11.5px;text-anchor:middle;transform-origin:150px 48px}
+#trecho path{stroke:var(--azul);stroke-width:3;transition:stroke-dasharray .28s cubic-bezier(.2,.8,.2,1)}
+#ponteiro{stroke:var(--azul);stroke-width:4}
+#marca{fill:var(--texto);stroke:var(--fundo);stroke-width:3}
+.alerta #trecho path,.alerta #ponteiro{stroke:var(--alerta)}
+#alvo{position:absolute;left:0;right:0;top:84px;text-align:center;font-size:68px;line-height:1;font-weight:300;letter-spacing:-2.5px;font-variant-numeric:tabular-nums;pointer-events:none}
+#alvo i{font-style:normal;position:absolute}
+#menos,#mais{position:absolute;top:98px}#menos{left:0}#mais{right:0}
+#aviso{position:absolute;left:0;right:0;top:168px;text-align:center;font-size:14px;font-weight:500;pointer-events:none}
+.alerta #aviso,#aviso.erro{color:var(--alerta)}
+#modos{display:flex;gap:8px;margin:8px 0 18px}
+#modos button{flex:1;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--botao);transition:background .15s}
+#modos button:hover{background:#414145}
+#modos button.on{background:var(--azul)}
+.barra{display:flex;padding:3px;margin-top:8px;border-radius:12px;background:var(--trilho)}
+.barra button{flex:1;height:38px;border-radius:9px;transition:background .15s}
+.barra button.largo{flex:1.5}
+.barra button:hover{background:#3a3a3e}
+.barra button.on{background:var(--ativo)}
+.apagavel{transition:opacity .2s}
+.desligado .apagavel{opacity:.4}
+.desligado #trecho path,.desligado #ponteiro{stroke:#8d8d94}
+
+/* resumo */
+#t-resumo{padding-top:26px}
+#grafico{position:relative;height:138px;margin-top:9px}
+#grafico svg{width:100%;height:100%;overflow:visible}
+#grafico text{fill:var(--fraco);stroke:none;font-size:11px}
+#grafico .grade{stroke:var(--botao)}
+.legenda{display:flex;gap:14px;margin-top:9px;font-size:11.5px;color:var(--fraco)}
+.legenda span{display:flex;align-items:center;gap:6px}
+.legenda i{width:12px;border-top:2px solid var(--texto)}
+.legenda i.fora{border-top:2px dotted var(--fraco)}.legenda i.liga{border-top:4px solid var(--azul);border-radius:2px}
+#gasto{margin-top:20px}
+#gasto .entre{align-items:flex-end;margin-top:2px}
+#gasto strong{font-size:34px;line-height:1.2;font-weight:300;letter-spacing:-1px;white-space:nowrap}
+#gasto .entre .fraco{font-size:12px;text-align:right}
+.barras{display:flex;align-items:flex-end;gap:8px;height:92px;margin-top:8px;font-size:11px;color:var(--fraco);font-variant-numeric:tabular-nums}
+.barras div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.barras i{width:100%;border-radius:5px;background:var(--azul)}.barras i.vazio{background:#55555a}
+.link{color:#8fb8ff}.link:hover{color:#c3d8ff}
+
+/* funções e ajustes */
+#t-funcoes{padding-top:20px}#t-ajustes{padding-top:26px}
+.chave{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;height:48px;text-align:left;font-weight:500}
+.chave small{display:block;font-size:12px;font-weight:400;color:var(--fraco)}
+.chave>i{flex:none;width:38px;height:22px;border-radius:11px;background:#55555a;position:relative;transition:background .18s}
+.chave>i::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .18s}
+.chave[aria-checked=true]>i{background:var(--azul)}
+.chave[aria-checked=true]>i::after{transform:translateX(16px)}
+.linha{border-top:1px solid var(--botao);margin-top:6px;padding-top:14px}
+.campo{display:flex;justify-content:space-between;align-items:center;gap:16px;font-weight:500}
+.campo+.campo{margin-top:14px}
+input{height:38px;padding:0 12px;border-radius:10px;background:var(--trilho);user-select:text}
+.campo input{width:170px;text-align:right;font-weight:400}
+.campo input[type=time]{width:126px;text-align:left}
+#t-ajustes .linha{margin-top:14px;padding-top:6px}
+.acoes{display:flex;justify-content:space-between}
+.acoes button{height:40px;color:#c9c9cf}.acoes button:hover{color:#fff}
+#nota{min-height:18px;margin-top:8px;font-size:12px;color:var(--fraco)}
+
+#setup{padding-top:40px}#setup p{line-height:1.5;margin-bottom:14px;color:#d2d2d7}
+#setup input{width:100%;height:44px;margin-bottom:10px}
+#setup button{width:100%;height:44px;border-radius:12px;background:var(--azul);font-weight:600}
+#erroSetup{color:var(--alerta);margin-top:12px}
+
+nav{flex:none;height:58px;padding:0 12px;display:flex;border-top:1px solid var(--trilho)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:#94949b}
+nav button:hover{color:#c9c9cf}nav button[aria-current=page]{color:#fff}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
-<body><div id="cartao">
+<body>
 <header class="pywebview-drag-region">
-  <div><h1 id="nome">Ar-condicionado</h1><div class="fraco" id="status">Conectando…</div></div>
+  <div><h1 id="nome">Ar-condicionado</h1><div id="clima"><span>Conectando…</span></div></div>
   <button class="redondo" id="power" aria-label="Ligar ou desligar" title="Ligar ou desligar"><svg class="icone" viewBox="0 0 24 24"><path d="M12 3.5v8M7 6.6a7.6 7.6 0 1 0 10 0"/></svg></button>
 </header>
 
+<main>
 <section id="setup" hidden>
   <p>Cole o seu token da LG. Gere em <b>connect-pat.lgthinq.com</b> com a mesma conta do app LG ThinQ.</p>
   <input id="token" type="password" placeholder="Token pessoal (PAT)" aria-label="Token pessoal">
-  <button id="salvar">Conectar</button>
+  <button id="conectar">Conectar</button>
+  <div id="erroSetup" role="alert"></div>
 </section>
 
-<main id="controles" hidden>
-  <div class="dial" id="dial">
-    <svg viewBox="0 0 284 146" aria-hidden="true"><g id="escala"></g><line id="ponteiro" x1="142" x2="142" y1="8" y2="32"/></svg>
-    <div class="valor"><span id="alvo" aria-live="polite">--</span><span class="fraco">Temperatura</span></div>
-    <button class="redondo" id="menos" aria-label="Diminuir temperatura">−</button>
-    <button class="redondo" id="mais" aria-label="Aumentar temperatura">+</button>
+<section id="t-controle" hidden>
+  <div id="dial">
+    <div class="apagavel">
+      <svg viewBox="0 0 300 140" aria-hidden="true"><g id="riscos"></g></svg>
+      <svg viewBox="0 0 300 140" aria-hidden="true">
+        <g id="trecho"><path pathLength="46" d="M150 13A179 179 0 0 1 278.760 67.660"/><path pathLength="46" d="M150 13A179 179 0 0 0 21.240 67.660"/></g>
+        <path id="ponteiro" d="M150 12V40"/><circle id="marca" cx="150" cy="13" r="5.5"/>
+      </svg>
+      <div id="alvo">--</div>
+      <button class="redondo" id="menos" aria-label="Diminuir temperatura">−</button>
+      <button class="redondo" id="mais" aria-label="Aumentar temperatura">+</button>
+    </div>
+    <div id="aviso" role="status"></div>
   </div>
-  <div class="ajustes">
-    <div class="titulo"><b>Modo</b><span class="fraco" id="nomeModo"></span></div><div id="modos"></div>
-    <div class="titulo"><b>Ventilador</b><span class="fraco" id="nomeVento"></span></div><div id="ventos"></div>
+  <div class="apagavel comandos">
+    <div class="entre"><b>Modo</b><span class="fraco" id="nomeModo"></span></div><div id="modos"></div>
+    <div class="entre"><b>Ventilador</b><span class="fraco" id="nomeVento"></span></div><div class="barra" id="ventos"></div>
   </div>
-  <button class="secao" aria-expanded="false" aria-controls="consumo">Consumo de energia<svg class="icone" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
-  <div id="consumo" hidden></div>
-  <button class="secao" aria-expanded="false" aria-controls="extras">Outras funções<svg class="icone" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
-  <div id="extras" hidden><div class="ajustes" id="chaves"></div><button class="link" id="trocar">Trocar token da LG</button></div>
-</main>
-<div id="erro" role="alert"></div>
+</section>
 
-<footer>
-  <label><input type="checkbox" id="iniciar">Abrir com o Windows</label>
-  <div><button class="link" id="fechar">Esconder</button><button class="link" id="sair">Sair</button></div>
-</footer>
-</div>
+<section id="t-resumo" hidden>
+  <div class="entre"><h2>Temperatura hoje</h2><span class="fraco" id="tempoLigado" title="Contado enquanto o app está aberto"></span></div>
+  <div id="grafico"></div>
+  <div class="legenda" id="legenda"></div>
+  <div id="gasto"></div>
+</section>
+
+<section id="t-funcoes" hidden>
+  <div class="apagavel comandos" id="chaves"></div>
+  <div id="timers"></div>
+</section>
+
+<section id="t-ajustes" hidden>
+  <label class="campo">Cidade<input id="cidade" placeholder="Sua cidade" spellcheck="false"></label>
+  <label class="campo">Preço do kWh<input id="tarifa" inputmode="decimal" placeholder="R$ 0,00"></label>
+  <div id="nota" role="status"></div>
+  <div class="linha" id="opcoes"></div>
+  <div class="linha acoes"><button id="trocar">Trocar token da LG</button><button id="sair">Sair do app</button></div>
+</section>
+</main>
+
+<nav aria-label="Telas" id="abas" hidden></nav>
 
 <script>
 const $ = id => document.getElementById(id);
+const svg = d => `<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const ABAS = {
+  controle: ["Controle", "M4 16a8 8 0 1 1 16 0M12 16l3.500-5M4 20h16"],
+  resumo: ["Resumo", "M5 20v-7M12 20V5M19 20v-10"],
+  funcoes: ["Funções", "M4 8h9M19 8h1M16 5.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 0 0 0-5M4 16h1M11 16h9M8 13.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 0 0 0-5"],
+  ajustes: ["Ajustes", "M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6M12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M18.400 5.600l-1.800 1.800M7.400 16.600l-1.800 1.800"],
+};
 // ordem dos botões; o modo de aquecer (HEAT) fica de fora de propósito
 const MODOS = {
-  AUTO: ["Automático", '<circle cx="12" cy="12" r="9"/><path d="m8.7 16 3.3-8.5 3.3 8.5M9.8 13.3h4.4"/>'],
-  COOL: ["Resfriar", '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8M9.5 4 12 6.4 14.500 4M9.500 20l2.500-2.400 2.500 2.400M3.600 10.600l3.300-.9-.8-3.300M20.400 13.400l-3.300.9.8 3.300M20.400 10.600l-3.300-.9.8-3.300M3.600 13.400l3.300.9-.8 3.300"/>'],
-  AIR_DRY: ["Desumidificar", '<path d="M12 3s6.500 6.800 6.500 11.300a6.500 6.500 0 0 1-13 0C5.500 9.800 12 3 12 3Z"/>'],
-  FAN: ["Ventilar", '<circle cx="12" cy="12" r="1.600"/><path d="M12 10.400C9 8.500 8.700 3.500 12 3.500s3 5 0 6.900ZM13.600 12c1.900-3 6.900-3.300 6.900 0s-5 3-6.900 0ZM12 13.600c3 1.900 3.300 6.900 0 6.900s-3-5 0-6.900ZM10.400 12c-1.900 3-6.900 3.300-6.900 0s5-3 6.900 0Z"/>'],
-  ENERGY_SAVING: ["Econômico", '<path d="M5 19C4 10 10 5 20 4.500 20 14 15.500 19.500 7.500 17.500M5 20.500c1.500-5 4.500-8 9-10"/>'],
-  AIR_CLEAN: ["Purificar", '<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/>'],
+  AUTO: ["Automático", "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M8.700 16l3.300-8.500 3.300 8.500M9.800 13.300h4.400"],
+  COOL: ["Resfriar", "M12 2.500v19M3.800 7.200l16.400 9.600M20.200 7.200 3.800 16.800M9.500 4 12 6.400 14.500 4M9.500 20l2.500-2.400 2.500 2.400M3.600 10.600l3.300-.9-.8-3.300M20.400 13.400l-3.300.9.8 3.300M20.400 10.600l-3.300-.9.8-3.300M3.600 13.400l3.300.9-.8 3.300"],
+  AIR_DRY: ["Desumidificar", "M12 3s6.500 6.800 6.500 11.300a6.500 6.500 0 0 1-13 0C5.500 9.800 12 3 12 3Z"],
+  FAN: ["Ventilar", "M12 10.400C9 8.500 8.700 3.500 12 3.500s3 5 0 6.900ZM13.600 12c1.900-3 6.900-3.300 6.900 0s-5 3-6.900 0ZM12 13.600c3 1.900 3.300 6.900 0 6.900s-3-5 0-6.900ZM10.400 12c-1.900 3-6.900 3.300-6.900 0s5-3 6.900 0Z"],
+  ENERGY_SAVING: ["Econômico", "M5 19C4 10 10 5 20 4.500 20 14 15.500 19.500 7.500 17.500M5 20.500c1.500-5 4.500-8 9-10"],
+  AIR_CLEAN: ["Purificar", "M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"],
 };
 const FORCAS = {SLOW:"Mínimo",SLOW_LOW:"Muito baixo",LOW:"Baixo",LOW_MID:"Médio-baixo",MID:"Médio",MID_HIGH:"Médio-alto",HIGH:"Alto"};
-const GRAUS = 9, PX = 25;   // graus do arco e pixels de arraste por °C
-let atual = null, espera = null, ocupado = false, pedido = 0;
+const GRAUS = 8, PX = 24;   // graus do arco e pixels de arraste por °C
+let atual = null, aba = "controle", espera = null, ocupado = false, pedido = 0, avisoErro = null;
 
 const texto = n => String(n).replace(".", ",");
-const limitar = v => Math.max(atual.min, Math.min(atual.max, atual.min + Math.round((v - atual.min) / atual.passo) * atual.passo));
+const casas = (v, n) => (v || 0).toLocaleString("pt-BR", {minimumFractionDigits: n, maximumFractionDigits: n});
+const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
+const autoVento = d => ["AUTO", "NATURE"].find(v => d.ventos.includes(v));   // neste LG o "vento natural" é o automático
 
-function montarEscala(){
-  const chave = atual.min + "/" + atual.max, g = $("escala");
-  if (g.dataset.faixa === chave) return;
-  g.dataset.faixa = chave;
-  let s = "";
-  for (let t = atual.min; t <= atual.max; t += .5){
-    const inteiro = t % 1 === 0;
-    s += `<g data-t="${t}" transform="rotate(${(t - atual.min) * GRAUS} 142 176)"><line class="${inteiro ? "" : "meio"}" x1="142" x2="142" y1="14" y2="${inteiro ? 27 : 24}"/>` +
-         (inteiro && t % 2 === 0 ? `<text x="142" y="45">${t}°</text>` : "") + "</g>";
-  }
-  g.innerHTML = s;
+function chave(nome, nota, on, acao){
+  const b = el("button", {className: "chave", onclick: acao}, el("span", {}, nome, ...(nota ? [el("small", {textContent: nota})] : [])), el("i"));
+  b.setAttribute("role", "switch"); b.setAttribute("aria-checked", on);
+  return b;
 }
-function desenharTemp(){
-  montarEscala();
-  const v = atual.alvo ?? atual.min;
-  $("escala").style.transform = `rotate(${-(v - atual.min) * GRAUS}deg)`;
-  document.querySelectorAll("#escala g").forEach(g => {
-    const dist = Math.abs(g.dataset.t - v), rotulo = g.querySelector("text");
-    g.style.opacity = dist > 4.6 ? 0 : 1;               // só o trecho perto do valor atual
-    if (rotulo) rotulo.style.opacity = dist < 1 ? 0 : 1; // o atual já aparece grande
-  });
-  $("alvo").innerHTML = atual.alvo == null ? "--" : texto(atual.alvo) + "<i>°</i>";
-}
-function botoes(caixa, itens){
+function barra(caixa, itens){
   caixa.replaceChildren(...itens.map(i => {
-    const b = document.createElement("button");
-    b.innerHTML = i.html; b.title = i.nome; b.setAttribute("aria-label", i.nome);
-    b.setAttribute("aria-pressed", i.on); b.className = i.on ? "on" : ""; b.onclick = i.acao;
+    const b = el("button", {onclick: i.acao, title: i.dica || "", className: (i.on ? "on " : "") + (i.largo ? "largo" : "")});
+    b.innerHTML = i.html; b.setAttribute("aria-label", i.dica || i.html); b.setAttribute("aria-pressed", !!i.on);
     return b;
   }));
+}
+
+// ---------- controle
+function desenharDial(){
+  const d = atual, g = $("riscos"), faixa = d.min + "/" + d.max, v = d.alvo ?? d.min;
+  if (g.dataset.faixa !== faixa){
+    g.dataset.faixa = faixa; g.innerHTML = "";
+    for (let t = d.min; t <= d.max; t++)
+      g.innerHTML += `<g data-t="${t}"><line x1="150" x2="150" y1="21" y2="${t % 2 ? 30 : 35}"/>${t % 2 ? "" : `<text x="150" y="52">${t}°</text>`}</g>`;
+  }
+  g.querySelectorAll("g").forEach(e => {
+    const dif = e.dataset.t - v, r = e.querySelector("text");
+    e.style.transform = `rotate(${Math.max(-9, Math.min(9, dif)) * GRAUS}deg)`;
+    e.style.opacity = dif === 0 ? 0 : Math.max(0, Math.min(1, 1 - (Math.abs(dif) - 3) * .28));   // some aos poucos nas pontas
+    if (r){ r.style.transform = `rotate(${-Math.max(-9, Math.min(9, dif)) * GRAUS}deg)`; r.style.opacity = Math.abs(dif) < 2 || Math.abs(dif) > 5 ? 0 : 1; }
+  });
+  const a = d.ambiente == null ? 0 : Math.max(-46, Math.min(46, (d.ambiente - v) * GRAUS));
+  const [dir, esq] = $("trecho").children;
+  [[dir, a], [esq, -a]].forEach(([p, n]) => { p.style.strokeDasharray = `${Math.max(0, n)} 100`; p.style.opacity = n > 0 ? 1 : 0; });
+  $("marca").style.transform = `rotate(${a}deg)`; $("marca").style.opacity = d.ambiente == null ? 0 : 1;
+  $("alvo").innerHTML = d.alvo == null ? "--" : texto(d.alvo) + "<i>°</i>";
 }
 function desenhar(){
   const d = atual;
-  $("nome").textContent = d.nome;
-  $("status").textContent = (d.ligado ? "Ligado" : "Desligado") + (d.ambiente != null ? ` · Ambiente a ${texto(d.ambiente)} °C` : "");
-  $("power").classList.toggle("on", d.ligado);
-  $("power").setAttribute("aria-pressed", d.ligado);
   document.body.classList.toggle("desligado", !d.ligado);
-  document.querySelectorAll(".ajustes").forEach(e => e.inert = !d.ligado);
-  $("iniciar").checked = d.iniciar;
+  document.body.classList.toggle("alerta", !!d.aviso.alerta);
+  document.querySelectorAll(".comandos").forEach(e => e.inert = !d.ligado);
+  $("nome").textContent = d.nome;
+  $("clima").innerHTML = (d.ambiente != null ? `<i></i><span>Ambiente ${texto(d.ambiente)}°</span>` : `<span>${d.ligado ? "Ligado" : "Desligado"}</span>`) +
+    (d.fora != null ? `<span>Lá fora ${d.fora}°</span>` : "");
+  $("power").classList.toggle("on", d.ligado); $("power").setAttribute("aria-pressed", d.ligado);
   $("menos").disabled = $("mais").disabled = !d.podeTemp || !d.ligado;
-  desenharTemp();
+  $("aviso").textContent = avisoErro || d.aviso.texto; $("aviso").className = avisoErro ? "erro" : "";
+  desenharDial();
   $("nomeModo").textContent = d.modo === "HEAT" ? "Aquecer" : (MODOS[d.modo] || [""])[0];
-  botoes($("modos"), Object.keys(MODOS).filter(m => d.modos.includes(m)).map(m => ({
-    html: `<svg class="icone" viewBox="0 0 24 24">${MODOS[m][1]}</svg>`, nome: MODOS[m][0], on: m === d.modo,
+  barra($("modos"), Object.keys(MODOS).filter(m => d.modos.includes(m)).map(m => ({html: svg(MODOS[m][1]), dica: MODOS[m][0], on: m === d.modo,
     acao: () => comando({modo: m}, "modo", m)})));
-  const forcas = Object.keys(FORCAS).filter(f => d.ventos.includes(f));
-  const ventos = (d.ventos.includes("AUTO") ? [["AUTO", "Auto", "Automático"]] : []).concat(forcas.map((f, i) => [f, i + 1, FORCAS[f]]));
-  $("nomeVento").textContent = {POWER: "Turbo", NATURE: "Natural"}[d.vento] || "";
-  botoes($("ventos"), ventos.map(([f, r, n]) => ({html: r, nome: n, on: f === d.vento,
-    acao: () => comando({vento: f}, "vento", d.campoVento, f)})));
+  const auto = autoVento(d), forcas = Object.keys(FORCAS).filter(f => d.ventos.includes(f));
+  const soprar = v => () => comando({vento: v}, "vento", d.campoVento, v);
+  $("nomeVento").textContent = d.vento === "POWER" ? "Jato" : "";
+  barra($("ventos"), (auto ? [{html: "Auto", dica: "Automático", largo: true, on: d.vento === auto, acao: soprar(auto)}] : [])
+    .concat(forcas.map((f, i) => ({html: String(i + 1), dica: FORCAS[f], on: f === d.vento, acao: soprar(f)}))));
 
-  const chaves = [["POWER", "Turbo"], ["NATURE", "Vento natural"]].filter(([f]) => d.ventos.includes(f)).map(([f, n]) => {
-    const on = d.vento === f, novo = on ? (d.ventos.includes("AUTO") ? "AUTO" : forcas[0]) : f;
-    return [n, on, () => comando({vento: novo}, "vento", d.campoVento, novo)];
-  }).concat(d.extras.map(e => [e.nome, e.on, () =>
-    comando({extras: d.extras.map(x => x === e ? {...e, on: !e.on} : x)}, "extra", e.id, !e.on)]));
-  $("chaves").replaceChildren(...chaves.map(([n, on, acao]) => {
-    const b = document.createElement("button");
-    b.className = "chave"; b.setAttribute("role", "switch"); b.setAttribute("aria-checked", on);
-    b.append(n, document.createElement("span")); b.onclick = acao;
-    return b;
-  }));
+  // ---------- funções
+  const itens = [];
+  if (d.ventos.includes("POWER")) itens.push(chave("Jato", "Esfria o mais rápido possível", d.vento === "POWER", soprar(d.vento === "POWER" ? auto || forcas[0] : "POWER")));
+  if (d.ventos.includes("NATURE") && auto !== "NATURE") itens.push(chave("Vento natural", "Varia a força, como uma brisa", d.vento === "NATURE", soprar(d.vento === "NATURE" ? auto : "NATURE")));
+  d.extras.forEach(e => itens.push(chave(e.nome, e.nota, e.on, () =>
+    comando({extras: d.extras.map(x => x === e ? {...e, on: !e.on} : x)}, "extra", e.id, !e.on))));
+  $("chaves").replaceChildren(...(itens.length ? itens : [el("p", {className: "fraco", textContent: "A LG não libera funções extras para este modelo."})]));
+  const t = d.timer, caixa = $("timers");
+  if (caixa.contains(document.activeElement) && document.activeElement.type === "time") return;   // não atropela quem está digitando
+  caixa.replaceChildren(); caixa.className = t.desligar || t.ligar ? "linha" : "";
+  if (t.desligar){
+    const b = el("div", {className: "barra"});
+    barra(b, [0, 1, 2, 4, 7].map(h => ({html: h ? h + " h" : "Não", on: h ? t.horas === h : !t.fim, acao: () => comando({timer: {...t, horas: h, fim: h ? "…" : ""}}, "desligar_em", t.desligar, h)})));
+    caixa.append(el("div", {className: "entre"}, el("b", {textContent: "Desligar em"}), el("span", {className: "fraco", textContent: t.fim})), b);
+  }
+  if (t.ligar){
+    const i = el("input", {type: "time", value: t.inicio});
+    i.onblur = () => { if (i.value !== t.inicio) comando({timer: {...t, inicio: i.value}}, "ligar_as", i.value); };
+    i.onkeydown = e => { if (e.key === "Enter") i.blur(); };
+    const l = el("label", {className: "campo"}, el("b", {textContent: "Ligar às"}), i); l.style.marginTop = t.desligar ? "14px" : 0;
+    caixa.append(l);
+  }
+}
+
+// ---------- resumo
+async function lerResumo(){
+  const r = await pywebview.api.resumo();
+  const L = 270, A = 96, x = m => m / Math.max(r.agora, 60) * L;
+  const todos = r.ambiente.flat().concat(r.fora).map(p => p[1]);
+  $("tempoLigado").textContent = r.minutos ? `Ligado por ${r.minutos >= 60 ? Math.floor(r.minutos / 60) + " h " + String(r.minutos % 60).padStart(2, "0") : r.minutos + " min"}` : "";
+  if (todos.length){
+    const min = Math.floor(Math.min(...todos)) - 1, max = Math.ceil(Math.max(...todos)) + 1, y = v => 6 + (max - v) / (max - min) * (A - 6);
+    const linha = ps => "M" + ps.map(p => `${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join("L");
+    const amb = r.ambiente.at(-1)?.at(-1), fora = r.fora.at(-1);
+    const passo = r.agora > 840 ? 6 : r.agora > 420 ? 3 : r.agora > 180 ? 2 : 1;
+    let s = [max - 1, (max + min) / 2, min + 1].map(v => `<path class="grade" d="M0 ${y(v)}H${L}"/>`).join("");
+    s += r.ligado.map(f => `<path d="M${x(f[0])} 108H${Math.max(x(f[1]), x(f[0]) + .1)}" stroke="var(--azul)" stroke-width="4"/>`).join("");
+    if (r.fora.length > 1) s += `<path d="${linha(r.fora)}" stroke="#8d8d94" stroke-width="1.8" stroke-dasharray="1 5"/>`;
+    s += r.ambiente.map(ps => `<path d="${linha(ps.length > 1 ? ps : [ps[0], ps[0]])}" stroke="var(--texto)" stroke-width="2.2"/>`).join("");
+    let ya = amb && y(amb[1]), yf = fora && y(fora[1]);
+    if (amb){
+      s += `<circle cx="${x(amb[0])}" cy="${ya}" r="4.500" fill="var(--texto)" stroke="none"/>`;
+      if (fora && Math.abs(ya - yf) < 13) yf = ya + (yf <= ya ? -13 : 13);   // números não se encostam
+      s += `<text x="300" y="${ya + 4}" text-anchor="end" style="fill:var(--texto);font-weight:600">${texto(amb[1])}°</text>`;
+    }
+    if (fora) s += `<text x="300" y="${yf + 4}" text-anchor="end">${Math.round(fora[1])}°</text>`;
+    for (let h = 0; h * 60 < r.agora - passo * 25; h += passo) s += `<text x="${x(h * 60)}" y="132" text-anchor="${h ? "middle" : "start"}">${h} h</text>`;
+    s += `<text x="${L}" y="132" text-anchor="end">Agora</text>`;
+    $("grafico").innerHTML = `<svg viewBox="0 0 300 138" role="img" aria-label="Temperatura do cômodo ao longo do dia">${s}</svg>`;
+  }
+  $("legenda").innerHTML = '<span><i></i>Ambiente</span>' + (r.fora.length ? '<span><i class="fora"></i>Lá fora</span>' : "") + '<span><i class="liga"></i>Ar ligado</span>' +
+    (r.fora.length ? "" : '<button class="link" data-ir>Informar cidade</button>');
+
+  const g = r.gasto, caixa = $("gasto");
+  if (g.erro){ caixa.replaceChildren(el("h2", {textContent: "Gasto do mês"}), el("p", {className: "fraco", textContent: g.erro})); }
+  else {
+    const t = g.tarifa, valor = (v, n = 0) => v == null ? "–" : t ? "R$ " + casas(v * t, n) : casas(v, 1) + " kWh";
+    const lado = [t && g.mes != null ? casas(g.mes, 1) + " kWh até agora" : "", g.previsao ? "Deve fechar em " + valor(g.previsao) : "", g.passado != null ? `Em ${g.nomePassado}, ${valor(g.passado)}` : ""].filter(Boolean);
+    const maior = Math.max(...g.dias.map(d => d.kwh || 0)) || 1;
+    caixa.innerHTML = `<div class="entre"><h2>${t ? "Gasto" : "Consumo"} em ${g.nomeMes}</h2>${t ? "" : '<button class="link" data-ir>Ver em reais</button>'}</div>
+      <div class="entre"><strong>${valor(g.mes)}</strong><span class="fraco">${lado.join("<br>")}</span></div>
+      <div class="barras">${g.dias.map(d => `<div title="${d.data}: ${d.kwh == null ? "ainda sem dados" : casas(d.kwh, 1) + " kWh"}">${d.kwh == null ? "–" : d.kwh ? casas(t ? d.kwh * t : d.kwh, t ? 2 : 1) : "0"}<i class="${d.kwh ? "" : "vazio"}" style="height:${d.kwh ? Math.max(3, d.kwh / maior * 52) : 2}px"></i>${d.dia}</div>`).join("")}</div>`;
+  }
+  document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => abrir("ajustes"));
+}
+
+// ---------- ajustes
+function mostrarAjustes(a){
+  $("nota").textContent = a.erro || "";
+  if (a.erro) return;
+  $("cidade").value = a.cidade; $("tarifa").value = a.tarifa ? "R$ " + casas(a.tarifa, 2) : "";
+  $("opcoes").replaceChildren(...[["avisar_chegou", "Avisar quando chegar na temperatura"], ["avisar_problema", "Avisar se não estiver esfriando"], ["iniciar", "Abrir com o Windows"]]
+    .map(([n, t]) => chave(t, "", a[n], async () => mostrarAjustes(await pywebview.api.ajustar(n, !a[n])))));
+}
+$("cidade").onchange = async e => {
+  $("nota").textContent = "Procurando…";
+  const a = await pywebview.api.salvar_cidade(e.target.value); mostrarAjustes(a);
+};
+$("tarifa").onchange = async e => {
+  const v = parseFloat(e.target.value.replace(/[^\d.,]/g, "").replace(",", "."));
+  if (e.target.value.trim() && !(v > 0 && v < 10)){ $("nota").textContent = "Escreva o preço de 1 kWh, como 0,95."; return; }
+  mostrarAjustes(await pywebview.api.ajustar("tarifa", v || null));
+};
+document.querySelectorAll("#cidade,#tarifa").forEach(i => i.onkeydown = e => { if (e.key === "Enter") i.blur(); });
+
+// ---------- telas e comunicação
+function abrir(nome){
+  aba = nome;
+  for (const a in ABAS) $("t-" + a).hidden = a !== nome || !atual;
+  $("abas").hidden = !atual;
+  document.querySelectorAll("#abas button").forEach(b => b.setAttribute("aria-current", b.dataset.a === nome ? "page" : "false"));
+  document.querySelector("main").scrollTop = 0;
+  if (nome === "resumo") lerResumo();
+  if (nome === "ajustes") pywebview.api.ajustes().then(mostrarAjustes);
+}
+$("abas").append(...Object.entries(ABAS).map(([a, [n, d]]) => { const b = el("button", {onclick: () => abrir(a)}); b.dataset.a = a; b.innerHTML = svg(d) + `<span>${n}</span>`; return b; }));
+
+let apagarErro;
+function falhar(msg){
+  avisoErro = msg; clearTimeout(apagarErro);
+  apagarErro = setTimeout(() => { avisoErro = null; if (atual) desenhar(); }, 8000);
+  if (atual) desenhar();
+  if (aba === "funcoes") abrir("controle");   // a linha de aviso fica na tela Controle
 }
 function mostrar(d){
-  $("erro").textContent = d.erro || "";
-  if (d.precisaToken || d.erro){
-    if (d.precisaToken || (!atual && d.temToken)){
-      atual = null; $("setup").hidden = false; $("controles").hidden = true; $("status").textContent = "Não conectado";
-    }
+  if (d.precisaToken || (d.erro && !atual)){
+    if (d.precisaToken) atual = null;
+    $("setup").hidden = false; $("erroSetup").textContent = d.erro || "";
+    $("clima").innerHTML = "<span>Não conectado</span>";
+    abrir("controle");
     return;
   }
-  atual = d;
-  $("setup").hidden = true; $("controles").hidden = false;
+  if (d.erro) return falhar(d.erro);
+  const primeira = !atual;
+  atual = d; $("setup").hidden = true;
   desenhar();
+  if (primeira) abrir(aba);
 }
+function receber(d){ if (!ocupado){ mostrar(d); if (aba === "resumo" && atual) lerResumo(); } }   // chamado pelo Python a cada minuto
 async function chamar(fn, ...args){
   const n = ++pedido;
   const d = await pywebview.api[fn](...args);
@@ -217,65 +368,40 @@ async function chamar(fn, ...args){
 }
 // muda a tela na hora e só então fala com a LG; se falhar, volta ao estado real
 async function comando(mudanca, fn, ...args){
-  Object.assign(atual, mudanca); desenhar();
+  Object.assign(atual, mudanca); avisoErro = null; ocupado = true; desenhar();
   const d = await chamar(fn, ...args);
-  if (d.erro && atual){ await chamar("estado"); $("erro").textContent = d.erro; }
+  ocupado = false;
+  if (d.erro && atual) chamar("estado");
 }
-function atualizar(){ if (!ocupado && !document.hidden) chamar("estado"); }
+function atualizar(){ if (!ocupado) chamar("estado"); if (aba === "resumo" && atual) lerResumo(); }
 function temperatura(v){
   if (!atual || !atual.podeTemp || !atual.ligado) return;
-  atual.alvo = limitar(v); desenharTemp();
-  ocupado = true; pedido++; clearTimeout(espera);
+  atual.alvo = Math.max(atual.min, Math.min(atual.max, Math.round(v)));   // só números inteiros, como no controle
+  atual.aviso = {texto: "Calculando o tempo…"}; ocupado = true; pedido++;
+  desenhar(); clearTimeout(espera);
   // espera os cliques pararem para não estourar o limite de chamadas da LG
-  espera = setTimeout(() => { ocupado = false; if (atual) comando({}, "temperatura", atual.campoTemp, atual.alvo); }, 700);
+  espera = setTimeout(() => { if (atual) comando({}, "temperatura", atual.campoTemp, atual.alvo); else ocupado = false; }, 700);
 }
-$("menos").onclick = () => temperatura(atual.alvo - atual.passo);
-$("mais").onclick = () => temperatura(atual.alvo + atual.passo);
-$("dial").onwheel = e => { e.preventDefault(); if (e.deltaY) temperatura(atual.alvo - Math.sign(e.deltaY) * atual.passo); };
+$("menos").onclick = () => temperatura(atual.alvo - 1);
+$("mais").onclick = () => temperatura(atual.alvo + 1);
+$("dial").onwheel = e => { e.preventDefault(); if (e.deltaY) temperatura(atual.alvo - Math.sign(e.deltaY)); };
 $("dial").onpointerdown = e => {
   if (e.target.closest("button") || !atual.podeTemp || atual.alvo == null) return;
   const x = e.clientX, inicio = atual.alvo, dial = $("dial");
   dial.setPointerCapture(e.pointerId);
-  dial.onpointermove = m => { const v = limitar(inicio - (m.clientX - x) / PX); if (v !== atual.alvo) temperatura(v); };
+  dial.onpointermove = m => { const v = Math.round(inicio - (m.clientX - x) / PX); if (v !== atual.alvo && v >= atual.min && v <= atual.max) temperatura(v); };
   dial.onpointerup = dial.onpointercancel = () => { dial.onpointermove = null; };
 };
-$("power").onclick = () => atual && comando({ligado: !atual.ligado}, "energia", !atual.ligado);
-// abre uma seção por vez, para a janela não ficar alta demais
-const secoes = [...document.querySelectorAll(".secao")];
-secoes.forEach(b => b.onclick = () => {
-  const abrir = b.getAttribute("aria-expanded") !== "true";
-  secoes.forEach(s => {
-    const f = s === b && abrir;
-    s.setAttribute("aria-expanded", f); $(s.getAttribute("aria-controls")).hidden = !f;
-  });
-  if (abrir && b.getAttribute("aria-controls") === "consumo") lerConsumo();
-});
-let consumoLido = 0;
-const kwh = v => v == null ? "–" : (v || 0).toLocaleString("pt-BR", {minimumFractionDigits: 1, maximumFractionDigits: 1});
-async function lerConsumo(){
-  if (Date.now() - consumoLido < 30 * 60000) return;   // a LG atualiza devagar; não vale consultar toda hora
-  const caixa = $("consumo"), aviso = t => { const p = document.createElement("p"); p.className = "fraco"; p.textContent = t; caixa.replaceChildren(p); };
-  if (!consumoLido) aviso("Consultando a LG…");
-  const c = await pywebview.api.consumo();
-  if (c.erro) return aviso(c.erro);
-  consumoLido = Date.now();
-  const maior = Math.max(...c.dias.map(d => d.kwh || 0)) || 1;
-  caixa.innerHTML = `<div class="totais"><div><span class="fraco">Este mês</span><strong>${kwh(c.mes)} <small>kWh</small></strong></div>
-    <div><span class="fraco">Mês passado</span><strong>${kwh(c.passado)} <small>kWh</small></strong></div></div>
-    <span class="fraco">Últimos 7 dias, em kWh</span><div class="barras">` +
-    c.dias.map(d => `<div title="${d.data}: ${d.kwh == null ? "ainda sem dados" : kwh(d.kwh) + " kWh"}">${kwh(d.kwh)}<i class="${d.kwh ? "" : "vazio"}" style="height:${(d.kwh || 0) / maior * 62}px"></i>${d.dia}</div>`).join("") + "</div>";
-}
-$("salvar").onclick = () => { const t = $("token").value; $("token").value = ""; if (t.trim()) chamar("salvar_token", t); };
-$("token").onkeydown = e => { if (e.key === "Enter") $("salvar").click(); };
-$("trocar").onclick = () => { clearTimeout(espera); ocupado = false; atual = null; consumoLido = 0; chamar("trocar_token"); };
-$("fechar").onclick = () => pywebview.api.esconder();
+$("power").onclick = () => atual && comando({ligado: !atual.ligado, aviso: {texto: ""}}, "energia", !atual.ligado);
+$("conectar").onclick = () => { const t = $("token").value; $("token").value = ""; if (t.trim()){ $("erroSetup").textContent = "Conectando…"; chamar("salvar_token", t); } };
+$("token").onkeydown = e => { if (e.key === "Enter") $("conectar").click(); };
+$("trocar").onclick = () => { clearTimeout(espera); ocupado = false; chamar("trocar_token"); };
 $("sair").onclick = () => pywebview.api.encerrar();
-$("iniciar").onchange = e => pywebview.api.iniciar_windows(e.target.checked);
 addEventListener("keydown", e => { if (e.key === "Escape") pywebview.api.esconder(); });
-addEventListener("pywebviewready", () => {
-  // a janela acompanha a altura do conteúdo
-  new ResizeObserver(() => pywebview.api.ajustar_altura(Math.ceil($("cartao").getBoundingClientRect().height))).observe($("cartao"));
-  atualizar(); setInterval(atualizar, 60000);
-});
+// clicar fora esconde, menos quando a pessoa pode estar buscando algo para colar aqui
+addEventListener("blur", () => setTimeout(() => {
+  if (!document.hasFocus() && atual && aba !== "ajustes" && document.activeElement.tagName !== "INPUT") pywebview.api.esconder();
+}, 200));
+addEventListener("pywebviewready", () => { pywebview.api.pronta(); atualizar(); });
 </script>
 </body></html>

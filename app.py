@@ -15,9 +15,11 @@ if __name__ == "__main__" and not {"--demo", "--atualizado"} & set(sys.argv):
         reabrir()
         sys.exit()
 
+import json
 import threading
+import time
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import keyring
@@ -25,6 +27,8 @@ import pystray
 import webview
 from PIL import Image, ImageDraw
 
+import estimativa
+from dados import Ajustes, Clima, ClimaDemo, Historico, historico_demo, procurar_cidade
 from instancia import ouvir
 from lg import LG, ErroLG, Simulado
 
@@ -32,16 +36,18 @@ PASTA = Path(__file__).resolve().parent
 DEMO = "--demo" in sys.argv
 SERVICO = "ar-lg"
 CHAVE_RUN = r"Software\Microsoft\Windows\CurrentVersion\Run"
-LARGURA, ALTURA = 320, 440
+LARGURA, ALTURA = 340, 540
 
 DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
+MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
+         "agosto", "setembro", "outubro", "novembro", "dezembro"]
 
-# Interruptores de "Outras funções": só aparecem os que o aparelho aceitar.
+# Interruptores da tela Funções: só aparecem os que o aparelho aceitar.
 EXTRAS = [
-    ("windDirection", "rotateUpDown", "Oscilar na vertical"),
-    ("windDirection", "rotateLeftRight", "Oscilar na horizontal"),
-    ("powerSave", "powerSaveEnabled", "Economia de energia"),
-    ("display", "light", "Luz do visor"),
+    ("powerSave", "powerSaveEnabled", "Economia de energia", "Gasta menos, esfria mais devagar"),
+    ("windDirection", "rotateUpDown", "Oscilar na vertical", "Move o vento para cima e para baixo"),
+    ("windDirection", "rotateLeftRight", "Oscilar na horizontal", "Move o vento para os lados"),
+    ("display", "light", "Luz do visor", "Temperatura acesa no aparelho"),
 ]
 
 
@@ -84,6 +90,11 @@ def valores_extra(perfil, recurso, campo):
     return ("ON", "OFF") if {"ON", "OFF"} <= set(opcoes(perfil, recurso, campo)) else None
 
 
+def aceita(perfil, recurso, campo):
+    item = perfil.get("property", {}).get(recurso, {}).get(campo, {})
+    return isinstance(item, dict) and "w" in item.get("mode", [])
+
+
 def aplicar(estado, acao):
     """Aplica o comando sobre o estado lido: a nuvem da LG pode demorar a refletir."""
     for recurso, valores in acao.items():
@@ -92,7 +103,17 @@ def aplicar(estado, acao):
                 if bloco.get("unit") == valores["unit"]:
                     bloco.update(valores)
         else:
-            estado.setdefault(recurso, {}).update(valores)
+            alvo = estado.setdefault(recurso, {})
+            alvo.update(valores)
+            if "relativeHourToStop" in valores:
+                alvo["relativeStopTimer"] = "SET" if valores["relativeHourToStop"] else "UNSET"
+            if "absoluteHourToStart" in valores:
+                alvo["absoluteStartTimer"] = "SET" if valores["absoluteHourToStart"] >= 0 else "UNSET"
+
+
+def inteiro(v):
+    """23.0 vira 23, para a tela não mostrar casas à toa."""
+    return int(v) if isinstance(v, float) and v.is_integer() else v
 
 
 class Api:
@@ -102,7 +123,20 @@ class Api:
         self._lg = None
         self._did = None
         self._perfil = None
-        self._trava = threading.Lock()
+        self._trava = threading.RLock()
+        self._ajustes = Ajustes(memoria=DEMO)
+        self._historico = historico_demo() if DEMO else Historico()
+        self._clima = ClimaDemo() if DEMO else Clima()
+        self._trechos, self._trechos_ate = [], 0
+        self._consumo, self._consumo_ate = None, 0
+        self._antes = None        # última avaliação, para avisar só quando muda
+        self._alertou = 0
+        self._ligado = False
+        self._erro = ""
+        self._acordar = threading.Event()
+        self._notificar = lambda texto: None
+        self._visivel = lambda: True
+        self._mandar = lambda dados: None
 
     def _conectar(self):
         if self._lg is None:
@@ -126,30 +160,69 @@ class Api:
     def _tela(self, acao=None):
         e = self._lg.estado(self._did)
         aplicar(e, acao or {})
+        p = self._perfil
         temps = e.get("temperatureInUnits") or [e.get("temperature", {})]
         t = next((x for x in temps if x.get("unit", "C") == "C"), {})
         modo = e.get("airConJobMode", {}).get("currentJobMode")
-        campo_vento = "windStrengthDetail" if opcoes(self._perfil, "airFlow", "windStrengthDetail") else "windStrength"
-        nome_temp, minimo, maximo, passo = ler_faixa(self._perfil, modo)
+        campo_vento = "windStrengthDetail" if opcoes(p, "airFlow", "windStrengthDetail") else "windStrength"
+        vento = e.get("airFlow", {}).get(campo_vento)
+        nome_temp, minimo, maximo, _ = ler_faixa(p, modo)
+        ligado = e.get("operation", {}).get("airConOperationMode") == "POWER_ON"
+        ambiente = t.get("currentTemperature")
+        alvo = t.get(nome_temp or "targetTemperature", t.get("targetTemperature"))
+        fora = self._clima.ler(self._ajustes.get("cidade")).get("agora")
+        self._ligado = ligado
+
+        agora = int(time.time())
+        self._historico.gravar(estimativa.Leitura(agora, ambiente, alvo, int(ligado), modo, vento, fora))
+        aviso = self._avaliar(agora)
         return {
-            "nome": self._nome,
-            "ligado": e.get("operation", {}).get("airConOperationMode") == "POWER_ON",
-            "ambiente": t.get("currentTemperature"),
-            "alvo": t.get(nome_temp or "targetTemperature", t.get("targetTemperature")),
-            "min": minimo, "max": maximo, "passo": passo, "podeTemp": nome_temp is not None,
-            "modo": modo,
-            "modos": opcoes(self._perfil, "airConJobMode", "currentJobMode"),
-            "vento": e.get("airFlow", {}).get(campo_vento),
-            "ventos": opcoes(self._perfil, "airFlow", campo_vento),
-            "campoVento": campo_vento,
-            "campoTemp": nome_temp,
+            "nome": self._nome, "ligado": ligado,
+            "ambiente": inteiro(ambiente), "alvo": inteiro(alvo),
+            "fora": None if fora is None else round(fora),
+            "min": minimo, "max": maximo, "podeTemp": nome_temp is not None, "campoTemp": nome_temp,
+            "modo": modo, "modos": opcoes(p, "airConJobMode", "currentJobMode"),
+            "vento": vento, "ventos": opcoes(p, "airFlow", campo_vento), "campoVento": campo_vento,
+            "aviso": aviso,
             "extras": [
-                {"id": i, "nome": nome, "on": e.get(rec, {}).get(campo) == valores[0]}
-                for i, (rec, campo, nome) in enumerate(EXTRAS)
-                if (valores := valores_extra(self._perfil, rec, campo))
+                {"id": i, "nome": nome, "nota": nota, "on": e.get(rec, {}).get(campo) == valores[0]}
+                for i, (rec, campo, nome, nota) in enumerate(EXTRAS)
+                if (valores := valores_extra(p, rec, campo))
             ],
-            "iniciar": inicia_com_windows(),
+            "timer": self._timers(e),
         }
+
+    def _timers(self, e):
+        p = self._perfil
+        desligar = next((r for r in ("timer", "sleepTimer") if aceita(p, r, "relativeHourToStop")), None)
+        saida = {"desligar": desligar, "ligar": aceita(p, "timer", "absoluteHourToStart"), "fim": "", "horas": 0, "inicio": ""}
+        d = e.get(desligar, {}) if desligar else {}
+        if d.get("relativeStopTimer") == "SET":
+            falta = timedelta(hours=d.get("relativeHourToStop") or 0, minutes=d.get("relativeMinuteToStop") or 0)
+            fim = datetime.now() + falta
+            pedido = self._ajustes.get("timer") or {}
+            if abs(pedido.get("fim", 0) - fim.timestamp()) < 3600:  # é o que foi pedido aqui: mostra a hora exata
+                fim = datetime.fromtimestamp(pedido["fim"])
+                saida["horas"] = pedido["horas"]
+            saida["fim"] = f"Às {fim:%H:%M}"
+        t = e.get("timer", {})
+        if t.get("absoluteStartTimer") == "SET" and t.get("absoluteHourToStart") is not None:
+            saida["inicio"] = f"{t['absoluteHourToStart']:02d}:{t.get('absoluteMinuteToStart') or 0:02d}"
+        return saida
+
+    def _avaliar(self, agora):
+        if agora > self._trechos_ate:  # relê o passado de hora em hora
+            self._trechos = estimativa.aprender(self._historico.desde(agora - 30 * 86400))
+            self._trechos_ate = agora + 3600
+        aviso = estimativa.avaliar(self._historico.desde(agora - 12 * 3600), self._trechos)
+        if self._antes:
+            if aviso["chegou"] and self._antes["ligado"] and not self._antes["chegou"] and self._ajustes["avisar_chegou"]:
+                self._notificar("O cômodo chegou na temperatura.")
+            if aviso["alerta"] and not self._antes["alerta"] and agora - self._alertou > 7200 and self._ajustes["avisar_problema"]:
+                self._alertou = agora
+                self._notificar("Ligado há 30 min e quase não esfriou. Confira portas, janelas e o filtro.")
+        self._antes = {**aviso, "ligado": self._ligado}
+        return aviso
 
     def _responder(self, acao=None):
         with self._trava:
@@ -158,15 +231,69 @@ class Api:
                     return {"precisaToken": True}
                 if acao:
                     self._lg.controlar(self._did, acao)
+                self._erro = ""
                 return self._tela(acao)
             except ErroLG as erro:
-                return {"erro": str(erro), "temToken": not DEMO}
+                self._erro = erro.codigo
+                return {"erro": str(erro), "conectado": self._did is not None}
+
+    def _vigiar(self):
+        """Acompanha o ar mesmo com a janela escondida, para aprender e avisar."""
+        while True:
+            espera = 600 if self._erro == "1306" else 60 if self._ligado or self._visivel() else 300
+            self._acordar.wait(espera)
+            self._acordar.clear()
+            try:
+                dados = self._responder()
+                if self._visivel():
+                    self._mandar(dados)
+            except Exception:  # um tropeço não pode parar o acompanhamento
+                pass
 
     def estado(self):
         return self._responder()
 
-    def consumo(self):
-        """Consumo em kWh: mês atual, mês passado e últimos 7 dias."""
+    def resumo(self):
+        """Gráfico de hoje e gasto do mês."""
+        meia_noite = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+        hoje = self._historico.desde(meia_noite)
+        pontos, faixas, minutos = [], [], 0
+        for i, x in enumerate(hoje):
+            m = (x.ts - meia_noite) / 60
+            junto = i and x.ts - hoje[i - 1].ts <= estimativa.BURACO
+            if not junto:
+                pontos.append([])
+            pontos[-1].append([round(m, 1), x.ambiente])
+            if junto and hoje[i - 1].ligado:
+                antes = (hoje[i - 1].ts - meia_noite) / 60
+                minutos += m - antes
+                if faixas and abs(faixas[-1][1] - antes) < 0.01:
+                    faixas[-1][1] = m
+                else:
+                    faixas.append([antes, m])
+        clima = self._clima.ler(self._ajustes.get("cidade"))
+        agora = (time.time() - meia_noite) / 60
+        fora = [[h * 60, v] for h, v in enumerate(clima.get("horas", [])) if v is not None and h * 60 <= agora]
+        if fora:
+            fora.append([agora, clima["agora"]])
+        return {"agora": agora, "ambiente": pontos, "fora": fora, "ligado": faixas, "minutos": round(minutos),
+                "gasto": self._gasto()}
+
+    def _gasto(self):
+        c = self._ler_consumo()
+        if "erro" in c:
+            return c
+        hoje = date.today()
+        tarifa = self._ajustes.get("tarifa")
+        com_dado = hoje.day if c["dias"][-1]["kwh"] else hoje.day - 1  # o dia de hoje costuma chegar só amanhã
+        dias_mes = ((hoje.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)).day
+        previsao = c["mes"] / com_dado * dias_mes if c["mes"] and com_dado else None
+        return {**c, "previsao": previsao, "tarifa": tarifa, "nomeMes": MESES[hoje.month - 1], "nomePassado": MESES[hoje.month - 2]}
+
+    def _ler_consumo(self):
+        """kWh do mês atual, do mês passado e dos últimos 7 dias (consulta a LG a cada 30 min)."""
+        if self._consumo and time.time() < self._consumo_ate:
+            return self._consumo
         try:
             with self._trava:
                 if not self._conectar():
@@ -186,18 +313,20 @@ class Api:
             semana = [hoje - timedelta(days=n) for n in range(6, -1, -1)]
             meses = ler("MONTHLY", f"{passado:%Y%m}", f"{hoje:%Y%m}")
             dias = ler("DAILY", f"{semana[0]:%Y%m%d}", f"{hoje:%Y%m%d}")
-            return {
+            self._consumo = {
                 "mes": meses.get(f"{hoje:%Y%m}"),
                 "passado": meses.get(f"{passado:%Y%m}"),
                 "dias": [{"dia": "Hoje" if d == hoje else DIAS[d.weekday()], "data": f"{d:%d/%m}",
                           "kwh": dias.get(f"{d:%Y%m%d}")} for d in semana],
             }
+            self._consumo_ate = time.time() + 1800
+            return self._consumo
         except ErroLG as erro:
             return {"erro": f"Não deu para ler o consumo. {erro}"}
 
     def salvar_token(self, token):
         keyring.set_password(SERVICO, "token", token.strip())
-        self._lg = self._did = None
+        self._lg = self._did = self._consumo = None
         return self._responder()
 
     def trocar_token(self):
@@ -205,7 +334,7 @@ class Api:
             keyring.delete_password(SERVICO, "token")
         except keyring.errors.PasswordDeleteError:
             pass
-        self._lg = self._did = None
+        self._lg = self._did = self._consumo = None
         return {"precisaToken": True}
 
     def energia(self, ligar):
@@ -221,9 +350,48 @@ class Api:
         return self._responder({"temperatureInUnits": {campo: valor, "unit": "C"}})
 
     def extra(self, indice, ligar):
-        recurso, campo, _ = EXTRAS[indice]
+        recurso, campo, *_ = EXTRAS[indice]
         ligado, desligado = valores_extra(self._perfil, recurso, campo)
         return self._responder({recurso: {campo: ligado if ligar else desligado}})
+
+    def desligar_em(self, recurso, horas):
+        d = self._responder({recurso: {"relativeHourToStop": horas}})  # 0 cancela
+        if "erro" not in d:
+            fim = datetime.now() + timedelta(hours=horas)
+            self._ajustes.guardar(timer={"horas": horas, "fim": fim.timestamp()} if horas else None)
+            if horas:
+                d["timer"].update(horas=horas, fim=f"Às {fim:%H:%M}")
+        return d
+
+    def ligar_as(self, hora):
+        h, m = map(int, hora.split(":")) if hora else (-1, -1)  # -1 cancela
+        return self._responder({"timer": {"absoluteHourToStart": h, "absoluteMinuteToStart": m}})
+
+    def ajustes(self):
+        a = self._ajustes
+        return {"cidade": (a.get("cidade") or {}).get("nome", ""), "tarifa": a.get("tarifa"),
+                "avisar_chegou": a["avisar_chegou"], "avisar_problema": a["avisar_problema"],
+                "iniciar": inicia_com_windows()}
+
+    def ajustar(self, nome, valor):
+        if nome in ("avisar_chegou", "avisar_problema"):
+            self._ajustes.guardar(**{nome: bool(valor)})
+        elif nome == "tarifa":
+            self._ajustes.guardar(tarifa=valor)
+        elif nome == "iniciar":
+            self.iniciar_windows(valor)
+        return self.ajustes()
+
+    def salvar_cidade(self, nome):
+        try:
+            cidade = procurar_cidade(nome) if nome.strip() else None
+        except Exception:
+            return {"erro": "Não consegui procurar a cidade. Tente de novo."}
+        if nome.strip() and not cidade:
+            return {"erro": "Não achei essa cidade."}
+        self._ajustes.guardar(cidade=cidade)
+        self._acordar.set()
+        return self.ajustes()
 
     def iniciar_windows(self, ligar):
         if sys.platform != "win32":
@@ -264,10 +432,9 @@ def icone(tamanho=64):
     return img.resize((tamanho, tamanho), Image.LANCZOS)
 
 
-def posicionar(janela, altura, canto):
-    """Ajusta a altura mantendo a base; se canto=True, encosta perto do relógio."""
+def posicionar(janela):
+    """Encosta a janela no canto perto do relógio, sem passar da área útil da tela."""
     if sys.platform != "win32":
-        janela.resize(LARGURA, altura)
         return
     import ctypes
     from ctypes import wintypes
@@ -275,32 +442,32 @@ def posicionar(janela, altura, canto):
     u = ctypes.windll.user32
     hwnd = wintypes.HWND(janela.native.Handle.ToInt64())
     escala = u.GetDpiForWindow(hwnd) / 96
-    area, atual = wintypes.RECT(), wintypes.RECT()
+    area = wintypes.RECT()
     u.SystemParametersInfoW(0x30, 0, ctypes.byref(area), 0)  # tela sem a barra de tarefas
-    u.GetWindowRect(hwnd, ctypes.byref(atual))
-    margem = int(12 * escala)
-    larg = int(LARGURA * escala)
-    alt = min(int(altura * escala), area.bottom - area.top - 2 * margem)
-    if canto:
-        x, base = area.right - larg - margem, area.bottom - margem
-    else:
-        x, base = atual.left, atual.bottom
-    y = max(base - alt, area.top + margem) if canto or base > area.top else atual.top
-    u.SetWindowPos(hwnd, None, x, y, larg, alt, 0x14)  # sem mudar foco nem ordem
-    if canto:  # cantos arredondados (Windows 11; no 10 não faz nada)
-        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(ctypes.c_int(2)), 4)
+    margem, larg = int(12 * escala), int(LARGURA * escala)
+    alt = min(int(ALTURA * escala), area.bottom - area.top - 2 * margem)
+    # sem mudar foco nem ordem
+    u.SetWindowPos(hwnd, None, area.right - larg - margem, area.bottom - alt - margem, larg, alt, 0x14)
+    # cantos arredondados (Windows 11; no 10 não faz nada)
+    ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(ctypes.c_int(2)), 4)
 
 
 def principal():
+    api = Api()
     janela = webview.create_window(
-        "Ar-condicionado", str(PASTA / "ui.html"), js_api=Api(),
+        "Ar-condicionado", str(PASTA / "ui.html"), js_api=api,
         width=LARGURA, height=ALTURA,
         frameless=True, easy_drag=False, on_top=True, resizable=False,
         hidden="--oculto" in sys.argv, background_color="#1b1b1d",
     )
+    visivel = ["--oculto" not in sys.argv]
 
     def abrir():
+        visivel[0] = True
         janela.show()
+        if sys.platform == "win32":  # com o foco na janela, clicar fora consegue escondê-la
+            import ctypes
+            ctypes.windll.user32.SetForegroundWindow(janela.native.Handle.ToInt64())
         janela.evaluate_js("atualizar()")
 
     def sair():
@@ -312,22 +479,24 @@ def principal():
         pystray.MenuItem("Sair", sair),
     ))
 
-    # expostas à tela para os botões "fechar" e "sair"
+    # expostas à tela
     def esconder():
+        visivel[0] = False
         janela.hide()
 
     def encerrar():
         sair()
 
-    primeira = [True]
+    def pronta():
+        posicionar(janela)
 
-    def ajustar_altura(altura):
-        posicionar(janela, altura, canto=primeira[0])
-        primeira[0] = False
-
-    janela.expose(esconder, encerrar, ajustar_altura)
+    janela.expose(esconder, encerrar, pronta)
+    api._visivel = lambda: visivel[0]
+    api._mandar = lambda dados: janela.evaluate_js(f"receber({json.dumps(dados)})")
+    api._notificar = lambda texto: bandeja.notify(texto, "Ar-condicionado")
     if inicia_com_windows():
-        Api().iniciar_windows(True)  # corrige o caminho se o app mudou de pasta
+        api.iniciar_windows(True)  # corrige o caminho se o app mudou de pasta
+    threading.Thread(target=api._vigiar, daemon=True).start()
     ouvir(abrir)
     bandeja.run_detached()
     ico = PASTA / "ar.ico"  # vem com o instalador

@@ -40,6 +40,7 @@ Filename: "reg.exe"; Parameters: "delete HKCU\Software\Microsoft\Windows\Current
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
+Type: filesandordirs; Name: "{userappdata}\ar-lg-dados"
 
 [Code]
 // fecha o app antes de reinstalar por cima
