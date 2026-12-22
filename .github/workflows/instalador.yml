@@ -25,7 +25,7 @@ jobs:
         run: ./instalador/testar.ps1
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: teste, path: "tela.png", if-no-files-found: ignore}
+        with: {name: teste, path: "*.png", if-no-files-found: ignore}
       - name: Publicar
         if: github.ref == 'refs/heads/main'
         shell: pwsh
