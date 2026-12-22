@@ -331,7 +331,10 @@ def principal():
     ouvir(abrir)
     bandeja.run_detached()
     ico = PASTA / "ar.ico"  # vem com o instalador
-    webview.start(icon=str(ico) if ico.exists() else None)
+    try:
+        webview.start(icon=str(ico) if ico.exists() else None)
+    finally:
+        bandeja.stop()  # se a janela falhar, não deixa um ícone sozinho na bandeja
 
 
 if __name__ == "__main__":

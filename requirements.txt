@@ -1,4 +1,4 @@
-pywebview
+pywebview>=6
 pystray
 Pillow
 keyring
